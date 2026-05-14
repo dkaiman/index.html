@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Springbrook Golf — Tee Times</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green-dark:#1a3a2a;--green-mid:#2d5c3f;--green:#3d7a55;--green-light:#5a9e72;--green-pale:#e8f2ec;
+  --gold:#c9a84c;--gold-light:#e8c97a;--cream:#f7f4ee;--cream-dark:#ede8df;
+  --text:#1a1a18;--text-mid:#4a4a44;--text-light:#8a8a82;--white:#ffffff;
+}
+html{font-size:16px}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;line-height:1.5}
+
+.header{background:var(--green-dark);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--gold)}
+.logo{font-family:'Playfair Display',serif;color:var(--white);font-size:20px;font-weight:500}
+.logo span{color:var(--gold);font-size:11px;display:block;font-family:'DM Sans',sans-serif;font-weight:300;letter-spacing:.12em;text-transform:uppercase;margin-top:1px}
+.header-right{font-size:11px;color:rgba(255,255,255,.45);text-align:right}
+.main{display:flex;min-height:calc(100vh - 68px)}
+.sidebar{width:300px;min-width:300px;background:var(--white);border-right:1px solid var(--cream-dark);padding:20px 18px;overflow-y:auto}
+.section-label{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text-light);margin-bottom:8px}
+
+/* COMPACT CALENDAR */
+.cal-month{font-size:13px;font-weight:500;color:var(--text-mid);margin-bottom:6px}
+.cal-dow-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px}
+.cal-dow{font-size:9px;text-align:center;color:var(--text-light);font-weight:500;letter-spacing:.04em;text-transform:uppercase;padding:2px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:18px}
+.cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:5px;cursor:pointer;font-size:11px;font-weight:500;border:1px solid transparent;transition:all .12s;color:var(--text-mid);background:transparent;font-family:'DM Sans',sans-serif;line-height:1}
+.cal-day:hover:not(:disabled){background:var(--green-pale);border-color:var(--green-light)}
+.cal-day.avail{background:var(--cream);border-color:var(--cream-dark)}
+.cal-day.wknd{background:#fdf8ee;border-color:#f0e4c0;color:var(--text)}
+.cal-day.active{background:var(--green-dark);border-color:var(--green-dark);color:var(--white)}
+.cal-day.active.wknd{border-color:var(--gold)}
+.cal-day.ghost{cursor:default;opacity:.2;pointer-events:none}
+.cday-num{font-size:12px}
+.cday-dot{width:3px;height:3px;border-radius:50%;background:var(--gold);margin-top:2px;opacity:0}
+.cal-day.wknd .cday-dot{opacity:1}
+.cal-day.active .cday-dot{background:rgba(255,255,255,.5);opacity:1}
+
+/* WEATHER CARD */
+.wx-card{background:var(--green-dark);border-radius:10px;padding:14px;color:var(--white);margin-bottom:18px}
+.wx-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.wx-title{font-size:10px;opacity:.5;letter-spacing:.05em;text-transform:uppercase}
+.wx-summary-line{font-size:13px;font-weight:500}
+.wx-stats{display:flex;gap:0;margin-bottom:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
+.wx-stat{flex:1;display:flex;flex-direction:column;align-items:center;border-right:1px solid rgba(255,255,255,.08)}
+.wx-stat:last-child{border-right:none}
+.wx-stat-val{font-size:15px;font-weight:500;font-family:'Playfair Display',serif}
+.wx-stat-lbl{font-size:9px;opacity:.45;letter-spacing:.04em;text-transform:uppercase;margin-top:1px}
+
+/* HOURLY TIMELINE */
+.wx-tl-wrap{margin-bottom:4px}
+.wx-tl-bars{display:flex;align-items:flex-end;gap:1px;height:48px}
+.wx-tl-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;height:100%}
+.wx-tl-bar{width:100%;border-radius:1px 1px 0 0;min-height:2px;position:relative}
+.wx-tl-ico{font-size:7px;position:absolute;top:-10px;left:50%;transform:translateX(-50%);line-height:1}
+.wx-tl-lbl-row{display:flex;justify-content:space-between;margin-top:3px;padding:0 1px}
+.wx-tl-lbl{font-size:8px;opacity:.35}
+.wx-hint{font-size:8px;opacity:.3;text-align:right;margin-top:3px}
+
+.wx-score-row{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px}
+.wx-score-lbl{font-size:9px;opacity:.45;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.wx-bar-wrap{flex:1;height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.wx-bar-fill{height:3px;border-radius:2px;transition:width .4s}
+.wx-score-val{font-size:11px;font-weight:500;white-space:nowrap}
+
+/* FILTERS */
+.filter-group{margin-bottom:16px}
+.filter-row{display:flex;gap:5px;flex-wrap:wrap}
+.filter-btn{border:1px solid var(--cream-dark);background:var(--cream);border-radius:16px;padding:4px 11px;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--text-mid);transition:all .12s}
+.filter-btn:hover{border-color:var(--green)}
+.filter-btn.active{background:var(--green-dark);border-color:var(--green-dark);color:var(--white)}
+
+/* CONTENT */
+.content{flex:1;padding:24px 28px;overflow-y:auto}
+.content-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+.content-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:500;color:var(--green-dark)}
+.content-sub{font-size:12px;color:var(--text-light);margin-top:2px}
+.result-count{font-size:12px;color:var(--text-light)}
+.time-group{margin-bottom:22px}
+.time-group-label{font-size:10px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--text-light);margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid var(--cream-dark)}
+.tee-grid{display:flex;flex-direction:column;gap:5px}
+.tee-card{background:var(--white);border:1px solid var(--cream-dark);border-radius:9px;padding:11px 15px;display:flex;align-items:center;gap:13px;cursor:pointer;transition:all .12s;position:relative;overflow:hidden}
+.tee-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent;transition:background .12s}
+.tee-card:hover{border-color:var(--green-light);box-shadow:0 2px 8px rgba(61,122,85,.07)}
+.tee-card:hover::before{background:var(--green-light)}
+.tee-card.selected{border-color:var(--green);background:#f3f9f5}
+.tee-card.selected::before{background:var(--green)}
+.tee-card.limited{border-color:#e8c97a}
+.tee-card.limited::before{background:var(--gold)}
+.tee-time{font-family:'Playfair Display',serif;font-size:18px;font-weight:500;color:var(--green-dark);min-width:65px}
+.tee-ampm{font-size:11px;font-weight:400;color:var(--text-light);margin-left:1px}
+.tee-meta{flex:1;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.tee-slots{display:flex;gap:3px;align-items:center}
+.slot-dot{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--cream-dark);background:var(--white)}
+.slot-dot.taken{background:var(--cream-dark);border-color:var(--cream-dark)}
+.slots-lbl{font-size:10px;color:var(--text-light);margin-left:4px}
+.tee-badges{display:flex;gap:4px;flex-wrap:wrap}
+.badge{font-size:9px;padding:2px 6px;border-radius:8px;font-weight:500;letter-spacing:.02em}
+.badge-peak{background:#fef3e2;color:#9a6b00}
+.badge-limited{background:#fff3e0;color:#e65100}
+.badge-twilight{background:#e8eaf6;color:#3949ab}
+.badge-nine{background:#f3e5f5;color:#6a1b9a}
+.badge-weekend{background:#fce4ec;color:#c62828}
+.badge-discount{background:#e8f5e9;color:#2e7d32}
+.tee-price{text-align:right;min-width:72px}
+.price-val{font-family:'Playfair Display',serif;font-size:20px;font-weight:500;color:var(--green-dark)}
+.price-type{font-size:10px;color:var(--text-light);margin-top:1px}
+.book-btn{background:var(--green-dark);color:var(--white);border:none;border-radius:7px;padding:7px 14px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:background .12s;white-space:nowrap}
+.book-btn:hover{background:var(--green-mid)}
+.selected-panel{position:fixed;bottom:0;left:0;right:0;background:var(--green-dark);color:var(--white);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;transform:translateY(100%);transition:transform .22s ease;z-index:100;border-top:2px solid var(--gold)}
+.selected-panel.visible{transform:translateY(0)}
+.panel-info{display:flex;gap:20px;align-items:center}
+.panel-label{font-size:10px;opacity:.5;letter-spacing:.05em;text-transform:uppercase}
+.panel-val{font-size:16px;font-weight:500;font-family:'Playfair Display',serif}
+.confirm-btn{background:var(--gold);color:var(--green-dark);border:none;border-radius:7px;padding:10px 22px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer}
+.confirm-btn:hover{background:var(--gold-light)}
+.empty{text-align:center;padding:48px 20px;color:var(--text-light)}
+.empty-icon{font-size:34px;margin-bottom:10px}
+.empty h3{font-family:'Playfair Display',serif;font-size:18px;color:var(--text-mid);margin-bottom:4px}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--cream-dark);border-radius:2px}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo">Springbrook Golf Course<span>Naperville Park District · Naperville, IL</span></div>
+  <div class="header-right">Par 72 · 6,918 yards · 2220 W. 83rd St</div>
+</header>
+<div class="main">
+  <aside class="sidebar">
+
+    <div class="section-label">Select date</div>
+    <div class="cal-month" id="cal-month-lbl">May 2026</div>
+    <div class="cal-dow-row">
+      <div class="cal-dow">Su</div><div class="cal-dow">Mo</div><div class="cal-dow">Tu</div>
+      <div class="cal-dow">We</div><div class="cal-dow">Th</div><div class="cal-dow">Fr</div><div class="cal-dow">Sa</div>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+
+    <div class="section-label">Weather forecast</div>
+    <div class="wx-card" id="wx-card">
+      <div style="font-size:11px;opacity:.4;text-align:center;padding:10px 0">Select a date to see forecast</div>
+    </div>
+
+    <div class="section-label">Cart preference</div>
+    <div class="filter-group">
+      <div class="filter-row">
+        <button class="filter-btn" id="btn-walk" onclick="setCart('walk')">Walking</button>
+        <button class="filter-btn active" id="btn-ride" onclick="setCart('ride')">Riding (+$20)</button>
+      </div>
+    </div>
+
+    <div class="section-label">Filter by time</div>
+    <div class="filter-group">
+      <div class="filter-row" id="tfrow">
+        <button class="filter-btn active" onclick="setTF('all',this)">All</button>
+        <button class="filter-btn" onclick="setTF('early',this)">Early bird</button>
+        <button class="filter-btn" onclick="setTF('prime',this)">Prime</button>
+        <button class="filter-btn" onclick="setTF('afternoon',this)">Afternoon</button>
+        <button class="filter-btn" onclick="setTF('twilight',this)">Twilight</button>
+      </div>
+    </div>
+
+  </aside>
+
+  <main class="content">
+    <div class="content-header">
+      <div>
+        <div class="content-title" id="ctitle">Select a date</div>
+        <div class="content-sub" id="csub">Choose a date to view tee times with dynamic pricing</div>
+      </div>
+      <div class="result-count" id="rcount"></div>
+    </div>
+    <div id="tee-list"><div class="empty"><div class="empty-icon">⛳</div><h3>Pick a date</h3><p>Select a date on the left to see available tee times.</p></div></div>
+  </main>
+</div>
+
+<div class="selected-panel" id="sel-panel">
+  <div class="panel-info">
+    <div><div class="panel-label">Date</div><div class="panel-val" id="p-date">—</div></div>
+    <div><div class="panel-label">Tee time</div><div class="panel-val" id="p-time">—</div></div>
+    <div><div class="panel-label">Cart</div><div class="panel-val" id="p-cart">—</div></div>
+    <div><div class="panel-label">Price</div><div class="panel-val" id="p-price">—</div></div>
+  </div>
+  <button class="confirm-btn" onclick="confirm()">Reserve tee time</button>
+</div>
+
+<script>
+const FC=[
+  {date:"2026-05-13",dow:"Wed",ta:60.2,tx:65.6,tn:51.3,wm:17.8,wg:27.1,
+   pp:[35,21,42,36,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+   ws:[5.8,8.3,4.7,5.5,16.8,12.6,10.6,14.5,11.2,8.7,7.9,9.4,10.9,14.4,13.7,16.2,15.2,16.1,17.8,16.3,12.9,13.4,12.5,12.1],
+   tmp:[65.6,64.9,64.6,63.3,62.4,62.0,59.4,57.4,55.6,53.9,52.5,51.3,53.4,56.2,58.3,59.3,61.0,62.2,62.7,65.6,65.5,62.4,61.4,59.1]},
+  {date:"2026-05-14",dow:"Thu",ta:54.8,tx:70.1,tn:39.7,wm:10.8,wg:17.4,
+   pp:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+   ws:[9.6,10.8,8.8,5.7,2.4,3.1,5.7,5.8,6.7,7.2,3.9,4.4,3.6,5.2,6.3,6.7,6.4,6.0,4.0,2.2,2.2,1.6,1.8,1.1],
+   tmp:[58.4,54.5,50.3,48.2,46.5,45.2,44.2,43.2,42.9,42.5,41.4,39.7,44.0,49.4,54.2,58.2,61.3,63.8,65.7,67.6,68.9,69.7,70.1,69.8]},
+  {date:"2026-05-15",dow:"Fri",ta:60.8,tx:75.1,tn:51.2,wm:21.0,wg:36.2,
+   pp:[1,3,5,12,17,28,15,15,15,24,24,24,24,6,6,6,6,26,26,26,26,6,6,6],
+   ws:[8.8,8.6,8.8,8.9,6.3,5.4,10.1,11.6,16.4,21.0,18.8,17.9,18.4,17.3,14.7,12.8,10.0,10.5,11.8,11.1,10.5,10.2,7.7,8.6],
+   tmp:[68.8,70.1,69.7,68.5,66.8,66.5,65.8,65.8,65.2,63.6,64.0,64.5,65.8,66.5,69.7,72.6,73.3,71.7,73.1,74.8,78.9,77.8,77.8,76.7]},
+  {date:"2026-05-16",dow:"Sat",ta:70.4,tx:78.9,tn:63.6,wm:15.2,wg:25.7,
+   pp:[60,60,60,60,60,60,60,60,60,67,67,67,67,67,67,67,46,46,46,46,46,46,13,13],
+   ws:[6.7,10.2,12.1,8.2,0.2,9.7,15.0,11.9,8.9,9.9,12.3,14.0,12.2,14.0,11.9,8.9,5.6,6.3,9.2,9.9,12.2,13.9,13.5,14.3],
+   tmp:[74.6,69.5,66.1,64.9,65.2,64.9,64.7,65.2,65.0,64.3,63.1,62.9,64.5,66.7,69.0,72.4,75.3,77.1,77.6,80.9,81.1,81.8,81.1,78.9]},
+  {date:"2026-05-17",dow:"Sun",ta:71.1,tx:81.8,tn:62.9,wm:17.6,wg:25.9,
+   pp:[26,26,26,26,26,26,26,26,26,6,6,6,6,5,5,5,5,5,5,33,33,33,33,33],
+   ws:[12.5,11.4,11.9,12.5,13.5,13.0,13.9,14.3,13.0,10.7,9.7,9.5,10.0,11.9,12.5,13.5,15.7,11.9,13.0,9.5,10.2,11.9,12.5,8.8],
+   tmp:[77.1,74.8,73.5,72.1,70.8,69.7,70.1,69.4,68.1,67.6,68.6,68.3,69.5,71.9,74.9,77.8,80.2,82.5,84.1,85.2,85.6,84.7,81.3,76.6]},
+  {date:"2026-05-18",dow:"Mon",ta:75.6,tx:85.6,tn:67.6,wm:23.1,wg:37.1,
+   pp:[33,34,34,34,34,34,34,47,47,47,47,47,47,49,49,49,49,49,49,57,57,57,57,57],
+   ws:[21.9,20.6,18.9,16.0,12.0,11.1,13.2,13.6,12.7,11.9,11.7,11.6,11.1,10.3,9.7,9.5,10.0,10.7,11.1,10.9,10.6,10.6,10.1,9.4],
+   tmp:[73.3,73.0,74.0,73.9,71.0,66.8,63.1,59.9,57.2,55.1,54.1,53.7,54.1,55.5,57.7,59.8,61.8,63.7,64.9,65.0,64.6,63.8,62.7,61.3]},
+  {date:"2026-05-19",dow:"Tue",ta:63.4,tx:74.0,tn:53.7,wm:21.9,wg:36.0,
+   pp:[57,48,48,48,48,48,48,39,39,39,39,39,39,15,15,15,15,20,20,20,20,20,20,18],
+   ws:[8.8,8.0,7.3,6.6,6.6,6.7,6.8,6.6,6.3,6.2,6.3,6.5,6.3,6.5,9.2,9.9,5.2,13.2,9.7,7.7,13.9,22.6,13.7,17.6],
+   tmp:[59.8,57.9,55.9,54.1,52.6,51.5,51.0,51.3,52.0,52.8,53.1,53.4,54.6,57.9,62.1,64.3,62.8,59.3,56.8,56.7,57.4,57.5,55.9,53.4]},
+  {date:"2026-05-20",dow:"Wed",ta:56.3,tx:64.3,tn:51.0,wm:13.9,wg:22.6,
+   pp:[20,18,18,18,18,18,18,13,13,13,13,13,13,13,13,13,13,26,26,26,26,26,26,26],
+   ws:[13.5,16.7,20.0,18.4,10.7,13.3,14.3,13.0,13.5,16.7,13.9,11.6,11.1,10.3,9.7,9.5,10.0,10.7,11.1,10.9,10.6,10.6,10.1,9.4],
+   tmp:[59.8,57.9,55.9,54.1,52.6,51.5,51.0,51.3,52.0,52.8,53.1,53.4,54.6,57.9,62.1,64.3,62.8,59.3,56.8,56.7,57.4,57.5,55.9,53.4]},
+  {date:"2026-05-21",dow:"Thu",ta:55.8,tx:68.8,tn:46.5,wm:18.4,wg:33.1,
+   pp:[0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,5,5,33,33,33,33,33,47,47],
+   ws:[13.9,13.5,16.7,20.0,18.4,10.7,13.3,14.3,13.0,13.5,16.7,20.0,13.0,10.7,9.7,9.5,10.0,10.7,11.1,10.9,10.6,10.6,10.1,9.4],
+   tmp:[59.8,57.9,55.9,54.1,52.6,51.5,51.0,51.3,52.0,52.8,53.1,53.4,54.6,57.9,62.1,64.3,67.6,68.8,68.3,67.6,66.1,64.9,63.4,61.3]},
+  {date:"2026-05-22",dow:"Fri",ta:58.4,tx:65.4,tn:50.3,wm:10.7,wg:18.8,
+   pp:[47,48,48,48,48,48,48,39,39,39,39,39,39,15,15,15,15,13,13,13,13,13,13,13],
+   ws:[9.4,8.8,7.3,6.6,6.6,6.7,6.8,6.6,6.3,6.2,6.3,6.5,6.3,6.5,9.2,9.9,5.2,8.3,7.7,6.3,9.2,9.9,12.1,8.9],
+   tmp:[51.5,50.7,50.3,48.2,46.5,45.2,44.2,45.2,48.9,51.4,53.1,52.3,54.0,56.7,59.0,61.4,63.8,65.4,64.9,62.9,59.9,57.2,55.1,53.7]},
+  {date:"2026-05-23",dow:"Sat",ta:64.5,tx:78.4,tn:54.4,wm:13.3,wg:24.2,
+   pp:[13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13],
+   ws:[9.5,10.2,11.9,12.5,8.8,8.6,8.8,8.9,6.3,5.4,10.1,11.6,16.4,13.3,9.9,12.3,13.0,11.4,11.9,12.5,13.5,15.7,11.9,13.0],
+   tmp:[54.4,52.6,51.5,51.0,51.3,52.0,52.8,56.2,62.1,64.3,67.6,68.8,70.4,71.9,74.9,77.8,78.4,77.1,73.1,74.8,78.9,77.8,75.3,72.4]},
+  {date:"2026-05-24",dow:"Sun",ta:72.9,tx:85.1,tn:64.0,wm:14.3,wg:32.0,
+   pp:[13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13],
+   ws:[12.5,11.4,11.9,12.5,13.5,13.0,13.9,14.3,13.0,10.7,9.7,9.5,10.0,11.9,12.5,13.5,15.7,11.9,13.0,9.5,10.2,11.9,12.5,8.8],
+   tmp:[64.0,63.4,59.3,56.6,54.8,53.8,52.7,51.9,51.6,52.2,52.5,52.3,51.2,52.5,55.4,57.4,59.9,62.3,66.5,71.3,73.7,74.6,75.1,73.9]},
+  {date:"2026-05-25",dow:"Mon",ta:75.1,tx:85.3,tn:65.9,wm:13.0,wg:22.8,
+   pp:[14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14],
+   ws:[8.8,8.6,8.8,8.9,6.3,5.4,10.1,11.6,16.4,13.0,11.9,13.0,9.5,10.2,11.9,12.5,13.5,13.0,13.9,12.5,11.4,11.9,12.5,8.8],
+   tmp:[65.9,63.4,61.9,58.6,55.8,53.8,52.7,51.9,53.6,65.9,66.5,68.3,69.5,71.9,74.9,77.8,80.2,82.5,84.1,85.2,85.3,84.7,81.3,76.6]},
+  {date:"2026-05-26",dow:"Tue",ta:73.1,tx:83.6,tn:65.8,wm:13.5,wg:20.4,
+   pp:[26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26],
+   ws:[8.8,8.6,8.8,8.9,6.3,5.4,10.1,11.6,16.4,13.0,11.9,13.0,9.5,10.2,11.9,12.5,13.5,13.0,13.9,12.5,11.4,11.9,12.5,8.8],
+   tmp:[65.8,63.4,61.3,58.6,54.8,53.8,65.8,65.8,65.2,63.6,67.6,68.3,69.5,71.9,74.9,77.8,80.2,82.5,83.6,82.9,81.3,79.7,76.6,73.9]},
+  {date:"2026-05-27",dow:"Wed",ta:61.6,tx:71.9,tn:56.0,wm:16.7,wg:31.3,
+   pp:[21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21],
+   ws:[13.5,16.7,20.0,18.4,10.7,13.3,14.3,13.0,13.5,16.7,13.9,11.6,16.4,13.0,11.9,12.5,13.5,13.0,13.9,12.5,11.4,11.9,12.5,8.8],
+   tmp:[56.0,54.1,52.6,51.5,51.0,51.3,52.0,52.8,56.2,62.1,64.3,67.6,68.8,70.4,71.9,68.8,63.8,59.3,56.8,57.4,57.5,55.9,53.4,51.5]},
+  {date:"2026-05-28",dow:"Thu",ta:55.1,tx:61.7,tn:47.1,wm:20.0,wg:37.6,
+   pp:[21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21],
+   ws:[17.6,18.4,21.0,20.0,18.4,10.7,13.3,14.3,13.0,13.5,16.7,20.0,13.0,10.7,9.7,9.5,10.0,10.7,11.1,10.9,10.6,10.6,10.1,9.4],
+   tmp:[51.5,50.7,50.3,48.2,47.1,48.2,49.4,50.7,52.6,54.1,55.9,57.2,59.8,61.7,60.2,57.9,55.9,54.1,52.6,51.5,51.0,51.3,50.7,49.4]},
+];
+
+function genTimes(){
+  const t=[];let h=5,m=0;
+  while(h<19||(h===19&&m===0)){
+    t.push({h,m,label:fmt12(h,m),label24:`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`});
+    m+=10;if(m>=60){m=0;h++;}
+  }
+  return t;
+}
+function fmt12(h,m){
+  const ap=h<12?'am':'pm',hh=h===0?12:h>12?h-12:h;
+  return `${hh}:${String(m).padStart(2,'0')} ${ap}`;
+}
+const ALL_TIMES=genTimes();
+
+const DOW_CFG={
+  Mon:{m:0.82,bw:48,br:68,twBw:43,twBr:63,stBw:27,stBr:40,wk:false},
+  Tue:{m:0.85,bw:48,br:68,twBw:43,twBr:63,stBw:27,stBr:40,wk:false},
+  Wed:{m:0.90,bw:48,br:68,twBw:43,twBr:63,stBw:27,stBr:40,wk:false},
+  Thu:{m:0.95,bw:48,br:68,twBw:43,twBr:63,stBw:27,stBr:40,wk:false},
+  Fri:{m:1.10,bw:48,br:68,twBw:43,twBr:63,stBw:27,stBr:40,wk:true},
+  Sat:{m:1.40,bw:58,br:78,twBw:53,twBr:73,stBw:32,stBr:45,wk:true},
+  Sun:{m:1.30,bw:58,br:78,twBw:53,twBr:73,stBw:32,stBr:45,wk:true},
+};
+
+function slotInfo(h){
+  if(h<7)  return {type:'supertwi',mult:0.65,label:'early',    holes:9};
+  if(h<10) return {type:'regular', mult:1.30,label:'prime',    holes:18};
+  if(h<12) return {type:'regular', mult:1.08,label:'lateMorn', holes:18};
+  if(h<14) return {type:'regular', mult:0.92,label:'afternoon',holes:18};
+  if(h<15) return {type:'twilight',mult:0.95,label:'afternoon',holes:18};
+  if(h<17) return {type:'twilight',mult:0.88,label:'twilight', holes:18};
+  return           {type:'supertwi',mult:0.75,label:'twilight', holes:9};
+}
+
+function historicFill(h){
+  if(h<7)  return 35;
+  if(h<9)  return 88;
+  if(h<11) return 75;
+  if(h<13) return 60;
+  if(h<15) return 48;
+  if(h<17) return 40;
+  return 30;
+}
+
+function wxScore(f){
+  const t=f.ta,ts=t<40?.1:t<50?.4:t<60?.65:t<75?1:t<85?.85:.6;
+  const rs=1-(f.pp.reduce((a,b)=>a+b,0)/24)/100*.9;
+  const ws=f.wm>30?.2:f.wm>20?.55:f.wm>12?.8:1;
+  return Math.round((ts*.45+rs*.35+ws*.2)*100);
+}
+
+function calcPrice(f,dow,h){
+  const cfg=DOW_CFG[dow],si=slotInfo(h),riding=cartMode==='ride';
+  const base=si.type==='supertwi'?(riding?cfg.stBr:cfg.stBw):si.type==='twilight'?(riding?cfg.twBr:cfg.twBw):(riding?cfg.br:cfg.bw);
+  const FLOOR=si.type==='supertwi'?(riding?28:18):si.type==='twilight'?(riding?42:30):(riding?50:35);
+  const CEIL =si.type==='supertwi'?(riding?50:36):si.type==='twilight'?(riding?74:54):(riding?82:60);
+  const t=f.tmp[h]||f.ta,tp=t<50?(50-t)*.01:t>90?(t-90)*.007:0;
+  const hp=f.pp[h]||0;
+  const wm=Math.max(0.65,(1-tp)*Math.max(0.62,1-hp/100*.4)*Math.max(0.8,1-(f.ws[h]||f.wm)*.006));
+  const fm=0.80+(historicFill(h)/100)*.38;
+  return Math.round(Math.min(CEIL,Math.max(FLOOR,base*cfg.m*si.mult*wm*fm)));
+}
+
+function slotsAvail(ds,ts){
+  let h=0;for(const c of ds+ts){h=(h*31+c.charCodeAt(0))&0xffff;}return 4-(h%4);
+}
+
+let selIdx=null,cartMode='ride',tf='all',selTime=null;
+
+// CALENDAR
+function buildCal(){
+  const g=document.getElementById('cal-grid');g.innerHTML='';
+  const firstDow=5; // May 1 2026 = Friday
+  for(let i=0;i<firstDow;i++){const e=document.createElement('div');e.className='cal-day ghost';e.innerHTML='<span class="cday-num"></span>';g.appendChild(e);}
+  for(let d=1;d<=31;d++){
+    const ds=`2026-05-${String(d).padStart(2,'0')}`;
+    const fi=FC.findIndex(f=>f.date===ds);
+    const dt=new Date(ds+'T12:00:00'),jd=dt.getDay(),isWk=jd===0||jd===5||jd===6;
+    const btn=document.createElement('button');
+    if(fi>=0){
+      btn.className='cal-day avail'+(isWk?' wknd':'')+(selIdx===fi?' active':'');
+      btn.innerHTML=`<span class="cday-num">${d}</span><div class="cday-dot"></div>`;
+      btn.onclick=()=>{selIdx=fi;selTime=null;renderAll();};
+    } else {
+      btn.className='cal-day ghost';btn.innerHTML=`<span class="cday-num" style="font-size:10px">${d}</span>`;
+    }
+    g.appendChild(btn);
+  }
+}
+
+// WEATHER TIMELINE
+function renderWx(){
+  const card=document.getElementById('wx-card');
+  if(selIdx===null){card.innerHTML='<div style="font-size:11px;opacity:.4;text-align:center;padding:10px 0">Select a date to see forecast</div>';return;}
+  const f=FC[selIdx],dt=new Date(f.date+'T12:00:00'),sc=wxScore(f);
+  const overallPP=Math.round(f.pp.slice(5,20).reduce((a,b)=>a+b,0)/15);
+  const icon=overallPP>50?'🌧️':f.wm>22?'💨':f.ta>82?'☀️':f.ta<45?'🥶':'⛳';
+
+  // Hours 5–19 for the tee-time window
+  const HRS=Array.from({length:15},(_,i)=>i+5);
+  const ppSlice=HRS.map(h=>f.pp[h]||0);
+  const wsSlice=HRS.map(h=>f.ws[h]||f.wm);
+  const tmpSlice=HRS.map(h=>f.tmp[h]||f.ta);
+  const maxPP=Math.max(10,...ppSlice);
+
+  let bars='';
+  HRS.forEach((h,i)=>{
+    const rain=ppSlice[i],wind=wsSlice[i],temp=tmpSlice[i];
+    const barH=Math.max(3,Math.round(rain/maxPP*36));
+    // Color encodes condition: rain = blue shades, windy = gold, clear = green
+    const col=rain>50?'rgba(80,140,240,.9)':rain>25?'rgba(110,165,255,.7)':wind>20?'rgba(201,168,76,.8)':'rgba(90,158,114,.6)';
+    const ico=rain>55?'🌧':rain>25?'🌦':wind>22?'💨':temp>82?'☀':temp<45?'❄':'';
+    bars+=`<div class="wx-tl-col" title="${h>12?h-12:h}${h<12?'am':'pm'}: ${Math.round(temp)}°F · ${rain}% rain · ${Math.round(wind)} mph">
+      <div style="position:relative;width:100%;display:flex;align-items:flex-end;justify-content:center;height:36px">
+        ${ico?`<span style="font-size:7px;position:absolute;top:0;left:50%;transform:translateX(-50%)">${ico}</span>`:''}
+        <div style="width:80%;height:${barH}px;background:${col};border-radius:1px 1px 0 0;min-height:2px"></div>
+      </div>
+    </div>`;
+  });
+
+  // Label every 3 hours: 5am, 8am, 11am, 2pm, 5pm, 7pm
+  const lblHrs=[5,8,11,14,17,19];
+  const lbls=lblHrs.map(h=>`<span class="wx-tl-lbl">${h>12?h-12:h}${h<12?'a':'p'}</span>`).join('');
+
+  // Score color
+  const scoreCol=sc>75?'#5a9e72':sc>50?'#c9a84c':'#d85a30';
+
+  card.innerHTML=`
+    <div class="wx-header">
+      <span class="wx-title">${dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>
+      <span class="wx-summary-line">${icon} ${Math.round(f.tn)}–${Math.round(f.tx)}°F</span>
+    </div>
+    <div class="wx-stats">
+      <div class="wx-stat"><div class="wx-stat-val">${overallPP}%</div><div class="wx-stat-lbl">Rain</div></div>
+      <div class="wx-stat"><div class="wx-stat-val">${Math.round(f.wm)}</div><div class="wx-stat-lbl">Wind mph</div></div>
+      <div class="wx-stat"><div class="wx-stat-val">${Math.round(f.ta)}°</div><div class="wx-stat-lbl">Avg</div></div>
+    </div>
+    <div class="wx-tl-wrap">
+      <div class="wx-tl-bars">${bars}</div>
+      <div class="wx-tl-lbl-row" style="display:flex;justify-content:space-between;margin-top:3px;padding:0 2px">${lbls}</div>
+      <div class="wx-hint">Bar = rain chance · gold = wind · hover for detail</div>
+    </div>
+    <div class="wx-score-row">
+      <span class="wx-score-lbl">Golf score</span>
+      <div class="wx-bar-wrap"><div class="wx-bar-fill" style="width:${sc}%;background:${scoreCol}"></div></div>
+      <span class="wx-score-val">${sc}/100</span>
+    </div>`;
+}
+
+// TEE LIST
+const GROUPS=[
+  {key:'early',    label:'Early bird  ·  5:00–6:50 am  ·  9 holes',        test:h=>h<7},
+  {key:'prime',    label:'Prime time  ·  7:00–9:50 am  ·  18 holes',       test:h=>h>=7&&h<10},
+  {key:'lateMorn', label:'Late morning  ·  10:00–11:50 am  ·  18 holes',   test:h=>h>=10&&h<12},
+  {key:'afternoon',label:'Afternoon  ·  12:00–2:50 pm  ·  18 holes',       test:h=>h>=12&&h<15},
+  {key:'twilight', label:'Twilight 3:00–4:50 pm  ·  18 holes  /  Super twilight 5:00+ pm  ·  9 holes', test:h=>h>=15},
+];
+
+function renderList(){
+  const list=document.getElementById('tee-list');
+  if(selIdx===null){list.innerHTML='<div class="empty"><div class="empty-icon">⛳</div><h3>Pick a date</h3><p>Select a date to view tee times.</p></div>';return;}
+  const f=FC[selIdx],cfg=DOW_CFG[f.dow],dt=new Date(f.date+'T12:00:00');
+  document.getElementById('ctitle').textContent=dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('csub').textContent=`${f.dow} · ${cartMode==='ride'?'Riding cart':'Walking'} · Dynamic pricing based on real weather & demand`;
+
+  const matchG=g=>tf==='all'||tf===g.key||(tf==='afternoon'&&(g.key==='afternoon'||g.key==='lateMorn'));
+
+  // Calc all prices to determine "best value" threshold per day
+  const allP=ALL_TIMES.map(t=>calcPrice(f,f.dow,t.h));
+  const mn=Math.min(...allP),mx=Math.max(...allP),rng=mx-mn;
+
+  let html='',cnt=0;
+  GROUPS.forEach(grp=>{
+    if(!matchG(grp)) return;
+    const times=ALL_TIMES.filter(t=>grp.test(t.h));
+    if(!times.length) return;
+    html+=`<div class="time-group"><div class="time-group-label">${grp.label}</div><div class="tee-grid">`;
+    times.forEach(t=>{
+      const price=calcPrice(f,f.dow,t.h);
+      const avail=slotsAvail(f.date,t.label24);
+      const si=slotInfo(t.h);
+      const isSel=selTime===t.label24,isLim=avail===1;
+      const isPeak=si.label==='prime'&&cfg.wk;
+      const isDiscount=rng>8&&price<=(mn+rng*.28);
+      cnt++;
+      let dots='';for(let i=0;i<4;i++) dots+=`<div class="slot-dot${i<(4-avail)?' taken':''}"></div>`;
+      let badges='';
+      if(si.holes===9) badges+=`<span class="badge badge-nine">9 holes</span>`;
+      if(isLim) badges+=`<span class="badge badge-limited">1 spot left</span>`;
+      if(isPeak) badges+=`<span class="badge badge-peak">Peak</span>`;
+      if(si.type==='twilight'&&si.holes===18) badges+=`<span class="badge badge-twilight">Twilight</span>`;
+      if(cfg.wk&&si.label==='prime') badges+=`<span class="badge badge-weekend">Weekend</span>`;
+      if(isDiscount) badges+=`<span class="badge badge-discount">Best value</span>`;
+      html+=`<div class="tee-card${isSel?' selected':''}${isLim?' limited':''}" onclick="pick('${t.label24}','${t.label}',${price},${si.holes})">
+        <div class="tee-time">${t.h===0?12:t.h>12?t.h-12:t.h}:${String(t.m).padStart(2,'0')}<span class="tee-ampm">${t.h<12?'am':'pm'}</span></div>
+        <div class="tee-meta"><div class="tee-slots">${dots}<span class="slots-lbl">${avail} of 4 open</span></div><div class="tee-badges">${badges}</div></div>
+        <div class="tee-price"><div class="price-val">$${price}</div><div class="price-type">${cartMode==='ride'?'riding':'walking'} · ${si.holes} holes</div></div>
+        <button class="book-btn" onclick="event.stopPropagation();pick('${t.label24}','${t.label}',${price},${si.holes})">Select</button>
+      </div>`;
+    });
+    html+='</div></div>';
+  });
+  list.innerHTML=html||'<div class="empty"><div class="empty-icon">🔍</div><h3>No times found</h3><p>Try a different filter.</p></div>';
+  document.getElementById('rcount').textContent=cnt+' tee times';
+}
+
+function pick(id,label,price,holes){
+  selTime=id;
+  const f=FC[selIdx],dt=new Date(f.date+'T12:00:00');
+  document.getElementById('p-date').textContent=dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  document.getElementById('p-time').textContent=label;
+  document.getElementById('p-cart').textContent=(cartMode==='ride'?'Riding':'Walking')+' · '+holes+' holes';
+  document.getElementById('p-price').textContent='$'+price;
+  document.getElementById('sel-panel').classList.add('visible');
+  renderList();
+}
+
+function confirm(){
+  const f=FC[selIdx],dt=new Date(f.date+'T12:00:00');
+  alert(`Tee time reserved!\n\n${dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}\n${document.getElementById('p-time').textContent}\n${document.getElementById('p-cart').textContent} · ${document.getElementById('p-price').textContent}\n\nSpringbrook Golf Course · 2220 W. 83rd St, Naperville, IL`);
+}
+
+function setCart(m){cartMode=m;document.getElementById('btn-walk').classList.toggle('active',m==='walk');document.getElementById('btn-ride').classList.toggle('active',m==='ride');renderList();}
+function setTF(v,btn){tf=v;document.querySelectorAll('#tfrow .filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderList();}
+function renderAll(){buildCal();renderWx();renderList();}
+
+buildCal();
+</script>
+</body>
+</html>
